@@ -15,6 +15,7 @@ const iconos = {
   'Mi perfil': 'bi-person-circle',
   'Mi carrito': 'bi-cart3',
   'Mis pedidos': 'bi-receipt',
+  Pedidos: 'bi-receipt',
 };
 
 function Sidebar({

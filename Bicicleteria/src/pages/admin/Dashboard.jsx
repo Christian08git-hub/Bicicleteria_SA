@@ -24,11 +24,13 @@ import {
 } from '../../utils/estadosTaller';
 import TablaProveedores from '../../components/TablaProveedores';
 import TablaSuministros from '../../components/TablaSuministros';
+import TablaPedidos from '../../components/TablaPedidos';
 
 const secciones = [
   'Resumen',
   'Inventario',
   'Ventas',
+  'Pedidos',
   'Órdenes',
   'Clientes',
   'Proveedores',
@@ -44,6 +46,7 @@ const subtitulos = {
   Empleados: 'Equipo con acceso al panel de trabajo',
   Proveedores: 'Administración de proveedores y suministros',
   Suministros: 'Registro de entradas de productos y recepción de mercancía',
+  Pedidos: 'Consulta y supervisa los pedidos realizados por los clientes',
 };
 
 function Dashboard({ onLogout }) {
@@ -400,6 +403,8 @@ function Dashboard({ onLogout }) {
 
         {/* SUMINISTROS */}
         {seccion === 'Suministros' && <TablaSuministros />}
+
+        {seccion === 'Pedidos' && <TablaPedidos rol="administrador" />}
 
         <footer className="bk-footer">Bicicleteria S.A</footer>
       </main>

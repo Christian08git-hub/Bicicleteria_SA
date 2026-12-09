@@ -30,16 +30,43 @@ export async function cancelarMiPedido(id) {
 
 // Las imágenes guardadas en /uploads pertenecen al servidor.
 // Las demás rutas relativas pueden ser imágenes públicas de React.
-export function resolverImagenProducto(imagen) {
-  if (!imagen) return '/sin-imagen.png';
 
-  if (/^https?:\/\//i.test(imagen)) return imagen;
+export function resolverImagenProducto(imagen) {
+  if (!imagen) return '';
+
+  if (/^https?:\/\//i.test(imagen)) {
+    return imagen;
+  }
+
+  const api = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+
+  const servidor = api.replace(/\/api\/?$/, '');
 
   if (imagen.startsWith('/uploads/')) {
-    const api = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
-    const servidor = api.replace(/\/api\/?$/, '');
     return `${servidor}${imagen}`;
   }
 
-  return imagen;
+  // Las imágenes antiguas estaban guardadas bajo /images/,
+  // pero los archivos están directamente en public/.
+  if (imagen.startsWith('/images/')) {
+    return imagen.replace('/images/', '/');
+  }
+
+  if (imagen.startsWith('images/')) {
+    return `/${imagen.replace('images/', '')}`;
+  }
+
+  return imagen.startsWith('/') ? imagen : `/${imagen}`;
+}
+
+export async function listarPedidosGestion() {
+  const respuesta = await apiFetch('/pedidos/gestion');
+  return respuesta.pedidos;
+}
+
+export async function cambiarEstadoPedido(id, estado) {
+  return apiFetch(`/pedidos/gestion/${id}/estado`, {
+    metodo: 'PATCH',
+    datos: { estado },
+  });
 }

@@ -13,7 +13,7 @@ function ProductoCard({ producto, onAgregar }) {
             alt={producto.nombre}
             className="img-fluid"
             onError={(e) => {
-              e.currentTarget.src = '/sin-imagen.png';
+              e.currentTarget.style.display = 'none';
             }}
           />
 

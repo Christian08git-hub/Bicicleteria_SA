@@ -5,14 +5,23 @@ import ResumenEmpleado from '../../components/ResumenEmpleado';
 import TablaOrdenesTaller from '../../components/TablaOrdenesTaller';
 import TablaInventario from '../../components/TablaInventario';
 import TablaVentas from '../../components/TablaVentas';
+import TablaPedidosClientes from '../../components/TablaPedidosClientes';
 
 import { obtenerPerfilAPI } from '../../services/authService';
 import '../admin/Dashboard.css';
 
-const opciones = ['Resumen', 'Órdenes de taller', 'Inventario', 'Ventas'];
+const opciones = [
+  'Resumen',
+  'Pedidos de clientes',
+  'Órdenes de taller',
+  'Inventario',
+  'Ventas',
+];
 
 const subtitulos = {
   Resumen: 'Lo que necesitas atender hoy en el taller',
+  'Pedidos de clientes':
+    'Consulta y prepara los pedidos realizados por los clientes',
   'Órdenes de taller': 'Toma órdenes, avanza su estado y registra notas',
   Inventario: 'Consulta el stock y ajusta las unidades',
   Ventas: 'Registra las ventas realizadas a los clientes',
@@ -86,7 +95,7 @@ function EmpleadoDashboard({ empleadoId, onLogout }) {
     );
   }
 
-  const nombre = empleado.nombre;
+  const nombre = empleado.nombre || 'Empleado';
 
   const iniciales = nombre
     .split(/\s+/)
@@ -132,6 +141,12 @@ function EmpleadoDashboard({ empleadoId, onLogout }) {
             irAOrdenes={() => setSeccion('Órdenes de taller')}
             irAInventario={() => setSeccion('Inventario')}
           />
+        )}
+
+        {seccion === 'Pedidos de clientes' && (
+          <section className="bk-panel">
+            <TablaPedidosClientes />
+          </section>
         )}
 
         {seccion === 'Órdenes de taller' && (

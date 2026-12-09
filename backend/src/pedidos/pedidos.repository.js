@@ -287,9 +287,119 @@ async function cancelar(id, usuarioId) {
   });
 }
 
+async function listarTodos() {
+  const [pedidos] = await pool.execute(
+    `SELECT
+       pe.id_pedido AS id,
+       pe.fecha,
+       pe.estado,
+       pe.total,
+       pe.observaciones,
+       pe.id_venta AS ventaId,
+       c.id_cliente AS clienteId,
+       u.nombre AS nombreCliente,
+       u.apellido AS apellidoCliente,
+       u.telefono,
+       u.correo
+     FROM pedido pe
+     INNER JOIN cliente c ON c.id_cliente = pe.id_cliente
+     INNER JOIN usuario u ON u.id_usuario = c.id_usuario
+     ORDER BY pe.fecha DESC, pe.id_pedido DESC`,
+  );
+
+  if (!pedidos.length) return [];
+
+  const ids = pedidos.map((p) => p.id);
+  const marcas = ids.map(() => '?').join(',');
+
+  const [detalles] = await pool.execute(
+    `SELECT
+       dp.id_pedido AS pedidoId,
+       dp.id_producto AS productoId,
+       p.nombre AS producto,
+       dp.cantidad,
+       dp.precio_unitario AS precioUnitario,
+       dp.subtotal
+     FROM detalle_pedido dp
+     INNER JOIN producto p ON p.id_producto = dp.id_producto
+     WHERE dp.id_pedido IN (${marcas})
+     ORDER BY dp.id_detalle_pedido`,
+    ids,
+  );
+
+  const agrupados = new Map();
+
+  for (const detalle of detalles) {
+    if (!agrupados.has(detalle.pedidoId)) {
+      agrupados.set(detalle.pedidoId, []);
+    }
+
+    agrupados.get(detalle.pedidoId).push({
+      productoId: Number(detalle.productoId),
+      producto: detalle.producto,
+      cantidad: Number(detalle.cantidad),
+      precioUnitario: Number(detalle.precioUnitario),
+      subtotal: Number(detalle.subtotal),
+    });
+  }
+
+  return pedidos.map((pedido) => ({
+    ...pedido,
+    total: Number(pedido.total),
+    cliente: `${pedido.nombreCliente} ${pedido.apellidoCliente || ''}`.trim(),
+    productos: agrupados.get(pedido.id) || [],
+  }));
+}
+
+async function actualizarEstadoGestion(id, estado, rol) {
+  return enTransaccion(async (conexion) => {
+    const [pedidos] = await conexion.execute(
+      `SELECT estado
+       FROM pedido
+       WHERE id_pedido = ?
+       FOR UPDATE`,
+      [id],
+    );
+
+    if (!pedidos.length) {
+      throw errorConEstado('Pedido no encontrado', 404);
+    }
+
+    const estadoActual = pedidos[0].estado;
+
+    if (estado === 'Preparado' && estadoActual !== 'Pendiente') {
+      throw errorConEstado('Solo se pueden preparar pedidos pendientes', 409);
+    }
+
+    if (estado === 'Cancelado') {
+      if (rol !== 'administrador') {
+        throw errorConEstado(
+          'Solo el administrador puede cancelar pedidos desde este panel',
+          403,
+        );
+      }
+
+      if (!['Pendiente', 'Preparado'].includes(estadoActual)) {
+        throw errorConEstado('Este pedido ya no se puede cancelar', 409);
+      }
+    }
+
+    await conexion.execute(
+      `UPDATE pedido
+       SET estado = ?
+       WHERE id_pedido = ?`,
+      [estado, id],
+    );
+
+    return true;
+  });
+}
+
 module.exports = {
   crear,
   listarPorUsuario,
   buscarPorId,
   cancelar,
+  listarTodos,
+  actualizarEstadoGestion,
 };

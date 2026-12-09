@@ -31,13 +31,20 @@ async function buscarPorId(id) {
        u.telefono,
        c.direccion,
        u.activo,
-       r.nombre AS rol
+       r.nombre AS rol,
+       ca.nombre AS cargo
      FROM usuario u
      INNER JOIN rol r ON r.id_rol = u.id_rol
      LEFT JOIN cliente c ON c.id_usuario = u.id_usuario
+     LEFT JOIN empleado e
+       ON e.id_usuario = u.id_usuario
+       AND e.activo = 1
+     LEFT JOIN cargo ca
+       ON ca.id_cargo = e.id_cargo
      WHERE u.id_usuario = ?`,
     [id],
   );
+
   return filas[0] || null;
 }
 

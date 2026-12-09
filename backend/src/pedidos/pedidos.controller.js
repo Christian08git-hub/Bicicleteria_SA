@@ -71,4 +71,50 @@ async function cancelar(req, res) {
   }
 }
 
-module.exports = { crear, listar, obtener, cancelar };
+async function listarGestion(req, res) {
+  try {
+    const pedidos = await service.listarGestion();
+
+    return res.status(200).json({ pedidos });
+  } catch (error) {
+    return responderError(res, error);
+  }
+}
+
+async function actualizarEstadoGestion(req, res) {
+  const validacionId = schema.idSchema.safeParse(req.params.id);
+  const validacionEstado = schema.estadoGestionSchema.safeParse(req.body);
+
+  if (!validacionId.success) {
+    return res.status(400).json({
+      mensaje: 'Identificador inválido',
+    });
+  }
+
+  if (!validacionEstado.success) {
+    return responderValidacion(res, validacionEstado.error);
+  }
+
+  try {
+    await service.actualizarEstadoGestion(
+      validacionId.data,
+      validacionEstado.data.estado,
+      req.rol,
+    );
+
+    return res.status(200).json({
+      mensaje: 'Estado del pedido actualizado',
+    });
+  } catch (error) {
+    return responderError(res, error);
+  }
+}
+
+module.exports = {
+  crear,
+  listar,
+  obtener,
+  cancelar,
+  listarGestion,
+  actualizarEstadoGestion,
+};

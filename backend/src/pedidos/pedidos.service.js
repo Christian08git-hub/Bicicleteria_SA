@@ -23,5 +23,20 @@ async function cancelar(id, usuarioId) {
   await repository.cancelar(id, usuarioId);
   return obtener(id, usuarioId);
 }
+async function listarGestion() {
+  return repository.listarTodos();
+}
 
-module.exports = { crear, listar, obtener, cancelar };
+async function actualizarEstadoGestion(id, estado, rol) {
+  await repository.actualizarEstadoGestion(id, estado, rol);
+  return true;
+}
+
+module.exports = {
+  crear,
+  listar,
+  obtener,
+  cancelar,
+  listarGestion,
+  actualizarEstadoGestion,
+};

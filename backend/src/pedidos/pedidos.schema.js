@@ -23,5 +23,14 @@ const crearPedidoSchema = z
   .strict();
 
 const idSchema = z.coerce.number().int().positive();
+const estadoGestionSchema = z
+  .object({
+    estado: z.enum(['Preparado', 'Cancelado']),
+  })
+  .strict();
 
-module.exports = { crearPedidoSchema, idSchema };
+module.exports = {
+  crearPedidoSchema,
+  idSchema,
+  estadoGestionSchema,
+};
