@@ -16,6 +16,7 @@ const iconos = {
   'Mi carrito': 'bi-cart3',
   'Mis pedidos': 'bi-receipt',
   Pedidos: 'bi-receipt',
+  'Pedidos de clientes': 'bi-receipt',
 };
 
 function Sidebar({

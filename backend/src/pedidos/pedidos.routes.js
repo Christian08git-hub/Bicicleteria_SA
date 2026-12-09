@@ -8,26 +8,13 @@ const autorizarGestionPedidos = require('../middlewares/autorizarGestionPedidos'
 
 const router = express.Router();
 
-// CLIENTES: sus propios pedidos.
+// CLIENTES: consultar y registrar sus propios pedidos.
 router.get('/', verificarToken, autorizarRoles('cliente'), controller.listar);
 
 router.post('/', verificarToken, autorizarRoles('cliente'), controller.crear);
 
-router.get(
-  '/:id',
-  verificarToken,
-  autorizarRoles('cliente'),
-  controller.obtener,
-);
-
-router.patch(
-  '/:id/cancelar',
-  verificarToken,
-  autorizarRoles('cliente'),
-  controller.cancelar,
-);
-
 // ADMINISTRADOR Y EMPLEADO AUTORIZADO: gestión de pedidos.
+// Estas rutas deben estar antes de las rutas con :id.
 router.get(
   '/gestion',
   verificarToken,
@@ -44,6 +31,21 @@ router.patch(
   cargarEmpleado,
   autorizarGestionPedidos,
   controller.actualizarEstadoGestion,
+);
+
+// CLIENTES: consultar o cancelar un pedido propio.
+router.get(
+  '/:id',
+  verificarToken,
+  autorizarRoles('cliente'),
+  controller.obtener,
+);
+
+router.patch(
+  '/:id/cancelar',
+  verificarToken,
+  autorizarRoles('cliente'),
+  controller.cancelar,
 );
 
 module.exports = router;

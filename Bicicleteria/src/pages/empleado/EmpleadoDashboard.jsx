@@ -5,7 +5,7 @@ import ResumenEmpleado from '../../components/ResumenEmpleado';
 import TablaOrdenesTaller from '../../components/TablaOrdenesTaller';
 import TablaInventario from '../../components/TablaInventario';
 import TablaVentas from '../../components/TablaVentas';
-import TablaPedidosClientes from '../../components/TablaPedidosClientes';
+import TablaPedidos from '../../components/TablaPedidos';
 
 import { obtenerPerfilAPI } from '../../services/authService';
 import '../admin/Dashboard.css';
@@ -143,11 +143,7 @@ function EmpleadoDashboard({ empleadoId, onLogout }) {
           />
         )}
 
-        {seccion === 'Pedidos de clientes' && (
-          <section className="bk-panel">
-            <TablaPedidosClientes />
-          </section>
-        )}
+        {seccion === 'Pedidos de clientes' && <TablaPedidos rol="empleado" />}
 
         {seccion === 'Órdenes de taller' && (
           <section className="bk-panel">
