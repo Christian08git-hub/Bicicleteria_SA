@@ -5,12 +5,16 @@ const autorizarRoles = require("../middlewares/autorizarRoles");
 
 const router = express.Router();
 
-// El personal consulta el inventario y ajusta unidades. No crea ni elimina productos.
 router.use(verificarToken, autorizarRoles("empleado", "administrador"));
 
 router.get("/", controller.listar);
-router.get("/categorias", controller.listarCategorias);
+router.get("/categorias", controller.categorias);
 router.get("/:id", controller.obtener);
+
+// El administrador administra el catálogo. Empleados solo consultan y ajustan stock.
+router.post("/", autorizarRoles("administrador"), controller.crear);
+router.put("/:id", autorizarRoles("administrador"), controller.actualizar);
+router.patch("/:id/inhabilitar", autorizarRoles("administrador"), controller.inhabilitar);
 router.patch("/:id/stock", controller.ajustarStock);
 
 module.exports = router;

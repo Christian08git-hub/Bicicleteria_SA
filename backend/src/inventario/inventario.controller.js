@@ -1,17 +1,10 @@
 const { z } = require("zod");
 const repository = require("./inventario.repository");
+const schema = require("./inventario.schema");
 const { errorConEstado, responderError } = require("../utils/errores");
 
-const idSchema = z.coerce.number().int().positive();
-
-// Se envía el stock contado (stock) o una variación (ajuste), nunca ambos.
-const stockSchema = z.union([
-  z.object({ stock: z.number().int("Debe ser un número entero").min(0, "El stock no puede ser negativo").max(1000000) }).strict(),
-  z.object({ ajuste: z.number().int("Debe ser un número entero").refine((n) => n !== 0, "El ajuste no puede ser 0").refine((n) => Math.abs(n) <= 1000000, "Ajuste demasiado grande") }).strict()
-]);
-
-function leerId(req, res) {
-  const validacion = idSchema.safeParse(req.params.id);
+function validarId(req, res) {
+  const validacion = schema.idSchema.safeParse(req.params.id);
   if (!validacion.success) {
     res.status(400).json({ mensaje: "Identificador inválido" });
     return null;
@@ -19,66 +12,119 @@ function leerId(req, res) {
   return validacion.data;
 }
 
+function responderValidacion(res, error) {
+  return res.status(400).json({
+    mensaje: "Datos inválidos",
+    errores: z.flattenError(error).fieldErrors
+  });
+}
+
 async function listar(req, res) {
-  const busqueda = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 150) : "";
-  const categoria = idSchema.safeParse(req.query.categoriaId);
   try {
+    const busqueda = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 100) : "";
+    const categoriaId = req.query.categoriaId ? Number(req.query.categoriaId) : null;
+    if (categoriaId !== null && (!Number.isInteger(categoriaId) || categoriaId < 1)) {
+      return res.status(400).json({ mensaje: "Categoría inválida" });
+    }
+
     const productos = await repository.listar({
       busqueda,
-      categoriaId: categoria.success ? categoria.data : null,
-      soloAlertas: req.query.alertas === "1"
+      categoriaId,
+      alertas: req.query.alertas === "1",
+      incluirInactivos: req.rol === "administrador" && req.query.inactivos === "1"
     });
-    res.json({ productos });
+    return res.json({ productos });
   } catch (error) {
-    responderError(res, error);
+    return responderError(res, error);
   }
 }
 
-async function listarCategorias(req, res) {
+async function categorias(req, res) {
   try {
-    res.json({ categorias: await repository.listarCategorias() });
+    return res.json({ categorias: await repository.listarCategorias() });
   } catch (error) {
-    responderError(res, error);
+    return responderError(res, error);
   }
 }
 
 async function obtener(req, res) {
-  const id = leerId(req, res);
+  const id = validarId(req, res);
   if (id === null) return;
   try {
     const producto = await repository.buscarPorId(id);
-    if (!producto || !producto.activo) throw errorConEstado("Producto no encontrado", 404);
-    res.json({ producto });
+    if (!producto || (!producto.activo && req.rol !== "administrador")) {
+      throw errorConEstado("Producto no encontrado", 404);
+    }
+    return res.json({ producto });
   } catch (error) {
-    responderError(res, error);
+    return responderError(res, error);
+  }
+}
+
+async function crear(req, res) {
+  const validacion = schema.productoSchema.safeParse(req.body);
+  if (!validacion.success) return responderValidacion(res, validacion.error);
+  try {
+    if (!await repository.existeCategoriaActiva(validacion.data.categoriaId)) {
+      throw errorConEstado("La categoría no existe o está inhabilitada", 400);
+    }
+    const producto = await repository.crear(validacion.data);
+    return res.status(201).json({ mensaje: "Producto registrado", producto });
+  } catch (error) {
+    return responderError(res, error);
+  }
+}
+
+async function actualizar(req, res) {
+  const id = validarId(req, res);
+  if (id === null) return;
+  const validacion = schema.actualizarProductoSchema.safeParse(req.body);
+  if (!validacion.success) return responderValidacion(res, validacion.error);
+  try {
+    if (validacion.data.categoriaId &&
+        !await repository.existeCategoriaActiva(validacion.data.categoriaId)) {
+      throw errorConEstado("La categoría no existe o está inhabilitada", 400);
+    }
+    const producto = await repository.actualizar(id, validacion.data);
+    if (!producto) throw errorConEstado("Producto no encontrado", 404);
+    return res.json({ mensaje: "Producto actualizado", producto });
+  } catch (error) {
+    return responderError(res, error);
+  }
+}
+
+async function inhabilitar(req, res) {
+  const id = validarId(req, res);
+  if (id === null) return;
+  try {
+    if (!await repository.inhabilitar(id)) {
+      throw errorConEstado("Producto no encontrado o ya inhabilitado", 404);
+    }
+    return res.json({ mensaje: "Producto inhabilitado" });
+  } catch (error) {
+    return responderError(res, error);
   }
 }
 
 async function ajustarStock(req, res) {
-  const id = leerId(req, res);
+  const id = validarId(req, res);
   if (id === null) return;
-  const validacion = stockSchema.safeParse(req.body);
-  if (!validacion.success) {
-    return res.status(400).json({
-      mensaje: "Datos inválidos",
-      errores: z.flattenError(validacion.error).fieldErrors
-    });
-  }
-  const datos = validacion.data;
-
+  const validacion = schema.stockSchema.safeParse(req.body);
+  if (!validacion.success) return responderValidacion(res, validacion.error);
   try {
-    const aplicado = await repository.ajustarStock(id, (actual) => {
-      const nuevo = "stock" in datos ? datos.stock : actual + datos.ajuste;
-      if (nuevo < 0) {
-        throw errorConEstado(`No hay suficientes unidades: el stock actual es ${actual}`, 409);
-      }
-      return nuevo;
+    const datos = validacion.data;
+    const producto = await repository.ajustarStock(id, actual =>
+      Object.hasOwn(datos, "stock") ? datos.stock : actual + datos.ajuste
+    );
+    if (!producto) throw errorConEstado("Producto no encontrado", 404);
+    return res.json({
+      mensaje: "Stock actualizado",
+      producto,
+      estado: producto.agotado ? "No disponible" : producto.stockBajo ? "Stock bajo" : "Disponible"
     });
-    if (!aplicado) throw errorConEstado("Producto no encontrado", 404);
-    res.json({ mensaje: "Stock actualizado", producto: await repository.buscarPorId(id) });
   } catch (error) {
-    responderError(res, error);
+    return responderError(res, error);
   }
 }
 
-module.exports = { listar, listarCategorias, obtener, ajustarStock };
+module.exports = { listar, categorias, obtener, crear, actualizar, inhabilitar, ajustarStock };

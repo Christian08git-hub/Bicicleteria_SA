@@ -10,6 +10,7 @@ const empleadosRoutes = require('./empleados/empleados.routes');
 const ordenesRoutes = require('./ordenes/ordenes.routes');
 const inventarioRoutes = require('./inventario/inventario.routes');
 const panelEmpleadoRoutes = require('./panel-empleado/panelEmpleado.routes');
+const ventasRoutes = require('./ventas/ventas.routes');
 
 const app = express();
 
@@ -28,6 +29,7 @@ app.use('/api/empleados', empleadosRoutes);
 app.use('/api/ordenes', ordenesRoutes);
 app.use('/api/inventario', inventarioRoutes);
 app.use('/api/panel-empleado', panelEmpleadoRoutes);
+app.use('/api/ventas', ventasRoutes);
 
 app.get('/api', (req, res) => {
   res.status(200).json({
