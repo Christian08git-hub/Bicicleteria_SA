@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
+const path = require('path');
 
 const pool = require('./config/db');
 
@@ -10,6 +11,13 @@ const empleadosRoutes = require('./empleados/empleados.routes');
 const ordenesRoutes = require('./ordenes/ordenes.routes');
 const inventarioRoutes = require('./inventario/inventario.routes');
 const panelEmpleadoRoutes = require('./panel-empleado/panelEmpleado.routes');
+const ventasRoutes = require('./ventas/ventas.routes');
+const clientesRoutes = require('./clientes/clientes.routes');
+const recuperacionRoutes = require('./recuperacion/recuperacion.routes');
+const proveedoresRoutes = require('./proveedores/proveedores.routes');
+const suministrosRoutes = require('./suministros/suministros.routes');
+const catalogoRoutes = require('./catalogo/catalogo.routes');
+const pedidosRoutes = require('./pedidos/pedidos.routes');
 
 const app = express();
 
@@ -21,6 +29,8 @@ app.use(
   }),
 );
 
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
 app.use(express.json());
 
 app.use('/api/auth', authRoutes);
@@ -28,6 +38,13 @@ app.use('/api/empleados', empleadosRoutes);
 app.use('/api/ordenes', ordenesRoutes);
 app.use('/api/inventario', inventarioRoutes);
 app.use('/api/panel-empleado', panelEmpleadoRoutes);
+app.use('/api/ventas', ventasRoutes);
+app.use('/api/clientes', clientesRoutes);
+app.use('/api/recuperacion', recuperacionRoutes);
+app.use('/api/proveedores', proveedoresRoutes);
+app.use('/api/suministros', suministrosRoutes);
+app.use('/api/catalogo', catalogoRoutes);
+app.use('/api/pedidos', pedidosRoutes);
 
 app.get('/api', (req, res) => {
   res.status(200).json({

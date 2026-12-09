@@ -1,19 +1,21 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Swal from 'sweetalert2';
+import { iniciarSesionAPI, registrarClienteAPI } from '../services/authService';
 
-import { useState } from "react";
-import Swal from "sweetalert2";
-import { iniciarSesionAPI, registrarClienteAPI } from "../services/authService";
-
-const COLOR_BOTON = "#d9560f";
+const COLOR_BOTON = '#d9560f';
 
 function LoginModal({ mostrar, cerrar, onLogin }) {
-  const [modo, setModo] = useState("login");
-  const [correo, setCorreo] = useState("");
-  const [password, setPassword] = useState("");
-  const [nombre, setNombre] = useState("");
-  const [apellido, setApellido] = useState("");
-  const [telefono, setTelefono] = useState("");
-  const [direccion, setDireccion] = useState("");
-  const [confirmarPassword, setConfirmarPassword] = useState("");
+  const navigate = useNavigate();
+
+  const [modo, setModo] = useState('login');
+  const [correo, setCorreo] = useState('');
+  const [password, setPassword] = useState('');
+  const [nombre, setNombre] = useState('');
+  const [apellido, setApellido] = useState('');
+  const [telefono, setTelefono] = useState('');
+  const [direccion, setDireccion] = useState('');
+  const [confirmarPassword, setConfirmarPassword] = useState('');
   const [procesando, setProcesando] = useState(false);
 
   if (!mostrar) return null;
@@ -29,7 +31,7 @@ function LoginModal({ mostrar, cerrar, onLogin }) {
     try {
       const resultado = await iniciarSesionAPI(
         correo.trim().toLowerCase(),
-        password
+        password,
       );
 
       if (
@@ -37,31 +39,33 @@ function LoginModal({ mostrar, cerrar, onLogin }) {
         !resultado.usuario?.rol ||
         resultado.usuario?.id == null
       ) {
-        throw new Error("La respuesta del servidor no contiene una sesión válida.");
+        throw new Error(
+          'La respuesta del servidor no contiene una sesión válida.',
+        );
       }
 
       await Swal.fire({
-        icon: "success",
-        title: `¡Bienvenido a Pedal Andino, ${resultado.usuario.nombre || "usuario"}!`,
-        text: "Has iniciado sesión correctamente.",
-        confirmButtonText: "Continuar",
-        confirmButtonColor: COLOR_BOTON
+        icon: 'success',
+        title: `¡Bienvenido a Pedal Andino, ${resultado.usuario.nombre || 'usuario'}!`,
+        text: 'Has iniciado sesión correctamente.',
+        confirmButtonText: 'Continuar',
+        confirmButtonColor: COLOR_BOTON,
       });
 
-      const rol = resultado.usuario.rol === "administrador"
-        ? "admin"
-        : resultado.usuario.rol;
+      const rol =
+        resultado.usuario.rol === 'administrador'
+          ? 'admin'
+          : resultado.usuario.rol;
 
       onLogin(rol, resultado.usuario.id, resultado.token);
       cerrar();
-
     } catch (error) {
       await Swal.fire({
-        icon: "error",
-        title: "No se pudo iniciar sesión",
+        icon: 'error',
+        title: 'No se pudo iniciar sesión',
         text: error.message,
-        confirmButtonText: "Intentar nuevamente",
-        confirmButtonColor: COLOR_BOTON
+        confirmButtonText: 'Intentar nuevamente',
+        confirmButtonColor: COLOR_BOTON,
       });
     } finally {
       setProcesando(false);
@@ -76,20 +80,20 @@ function LoginModal({ mostrar, cerrar, onLogin }) {
 
     if (password.length < 8) {
       await Swal.fire({
-        icon: "warning",
-        title: "Contraseña demasiado corta",
-        text: "Tu contraseña debe tener al menos 8 caracteres.",
-        confirmButtonColor: COLOR_BOTON
+        icon: 'warning',
+        title: 'Contraseña demasiado corta',
+        text: 'Tu contraseña debe tener al menos 8 caracteres.',
+        confirmButtonColor: COLOR_BOTON,
       });
       return;
     }
 
     if (password !== confirmarPassword) {
       await Swal.fire({
-        icon: "warning",
-        title: "Las contraseñas no coinciden",
-        text: "Verifica que ambas contraseñas sean iguales.",
-        confirmButtonColor: COLOR_BOTON
+        icon: 'warning',
+        title: 'Las contraseñas no coinciden',
+        text: 'Verifica que ambas contraseñas sean iguales.',
+        confirmButtonColor: COLOR_BOTON,
       });
       return;
     }
@@ -103,66 +107,67 @@ function LoginModal({ mostrar, cerrar, onLogin }) {
         telefono: telefono.trim(),
         correo: correo.trim().toLowerCase(),
         direccion: direccion.trim(),
-        password
+        password,
       });
 
       await Swal.fire({
-        icon: "success",
-        title: "¡Cuenta creada!",
-        text: "Ya puedes iniciar sesión en Bicicletería SA.",
-        confirmButtonText: "Continuar",
-        confirmButtonColor: COLOR_BOTON
+        icon: 'success',
+        title: '¡Cuenta creada!',
+        text: 'Ya puedes iniciar sesión en Bicicletería SA.',
+        confirmButtonText: 'Continuar',
+        confirmButtonColor: COLOR_BOTON,
       });
 
-      setModo("login");
-      setPassword("");
-      setConfirmarPassword("");
-
+      setModo('login');
+      setPassword('');
+      setConfirmarPassword('');
     } catch (error) {
       await Swal.fire({
-        icon: "error",
-        title: "No se pudo crear la cuenta",
+        icon: 'error',
+        title: 'No se pudo crear la cuenta',
         text: error.message,
-        confirmButtonText: "Entendido",
-        confirmButtonColor: COLOR_BOTON
+        confirmButtonText: 'Entendido',
+        confirmButtonColor: COLOR_BOTON,
       });
     } finally {
       setProcesando(false);
     }
   };
 
+  // Ir a recuperación de contraseña
+  const irARecuperacion = () => {
+    if (procesando) return;
+
+    cerrar();
+    navigate('/recuperar-password');
+  };
+
   return (
     <div
       className="modal d-block"
       tabIndex="-1"
-      style={{ backgroundColor: "rgba(0,0,0,0.65)" }}
+      style={{ backgroundColor: 'rgba(0,0,0,0.65)' }}
     >
       <div className="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-
         <div
           className="modal-content border-0 rounded-4 shadow"
-          style={{ maxHeight: "90vh" }}
+          style={{ maxHeight: '90vh' }}
         >
-
           {/* Encabezado */}
           <div className="modal-header border-0 px-4 pt-4 pb-2">
-
             <div>
-              <p
-                className="fw-bold mb-2"
-                style={{ color: COLOR_BOTON }}
-              >
+              <p className="fw-bold mb-2" style={{ color: COLOR_BOTON }}>
                 🚲 PEDAL ANDINO
               </p>
 
               <h3 className="modal-title fw-bold">
-                {modo === "login" ? "¡Bienvenido de nuevo!" : "Crea tu cuenta"}
+                {modo === 'login' ? '¡Bienvenido de nuevo!' : 'Crea tu cuenta'}
               </h3>
 
               <p className="text-muted small mb-0 mt-2">
-                {modo === "login"
-                  ? "Ingresa tus datos para continuar."
-                  : "Completa tus datos y empieza a disfrutar de nuestros productos."}
+                {modo === 'login'
+                  ? 'Ingresa tus datos para continuar.'
+                  : 'Completa tus datos y empieza a disfrutar de nuestros productos.'}
               </p>
             </div>
 
@@ -172,16 +177,12 @@ function LoginModal({ mostrar, cerrar, onLogin }) {
               onClick={cerrar}
               aria-label="Cerrar"
             />
-
           </div>
 
           {/* Cuerpo */}
           <div className="modal-body px-4 pt-3 pb-4">
-
-            {modo === "login" ? (
-
+            {modo === 'login' ? (
               <form onSubmit={iniciarSesion}>
-
                 <div className="mb-3">
                   <label className="form-label fw-semibold">
                     Correo electrónico
@@ -193,14 +194,13 @@ function LoginModal({ mostrar, cerrar, onLogin }) {
                     placeholder="correo@ejemplo.com"
                     value={correo}
                     onChange={(e) => setCorreo(e.target.value)}
+                    autoComplete="email"
                     required
                   />
                 </div>
 
-                <div className="mb-4">
-                  <label className="form-label fw-semibold">
-                    Contraseña
-                  </label>
+                <div className="mb-2">
+                  <label className="form-label fw-semibold">Contraseña</label>
 
                   <input
                     type="password"
@@ -208,8 +208,21 @@ function LoginModal({ mostrar, cerrar, onLogin }) {
                     placeholder="Ingresa tu contraseña"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="current-password"
                     required
                   />
+                </div>
+
+                {/* Recuperar contraseña */}
+                <div className="text-end mb-4">
+                  <button
+                    type="button"
+                    className="btn btn-link p-0 text-decoration-none fw-semibold"
+                    style={{ color: COLOR_BOTON }}
+                    onClick={irARecuperacion}
+                  >
+                    ¿Olvidaste tu contraseña?
+                  </button>
                 </div>
 
                 <button
@@ -218,21 +231,14 @@ function LoginModal({ mostrar, cerrar, onLogin }) {
                   className="btn w-100 text-white py-3 fw-semibold"
                   style={{ backgroundColor: COLOR_BOTON }}
                 >
-                  {procesando ? "Ingresando..." : "Iniciar sesión"}
+                  {procesando ? 'Ingresando...' : 'Iniciar sesión'}
                 </button>
-
               </form>
-
             ) : (
-
               <form onSubmit={crearCuenta}>
-
                 <div className="row g-3">
-
                   <div className="col-md-6">
-                    <label className="form-label fw-semibold">
-                      Nombre
-                    </label>
+                    <label className="form-label fw-semibold">Nombre</label>
 
                     <input
                       type="text"
@@ -245,9 +251,7 @@ function LoginModal({ mostrar, cerrar, onLogin }) {
                   </div>
 
                   <div className="col-md-6">
-                    <label className="form-label fw-semibold">
-                      Apellido
-                    </label>
+                    <label className="form-label fw-semibold">Apellido</label>
 
                     <input
                       type="text"
@@ -276,9 +280,7 @@ function LoginModal({ mostrar, cerrar, onLogin }) {
                   </div>
 
                   <div className="col-md-6">
-                    <label className="form-label fw-semibold">
-                      Teléfono
-                    </label>
+                    <label className="form-label fw-semibold">Teléfono</label>
 
                     <input
                       type="tel"
@@ -291,9 +293,7 @@ function LoginModal({ mostrar, cerrar, onLogin }) {
                   </div>
 
                   <div className="col-md-6">
-                    <label className="form-label fw-semibold">
-                      Dirección
-                    </label>
+                    <label className="form-label fw-semibold">Dirección</label>
 
                     <input
                       type="text"
@@ -306,15 +306,14 @@ function LoginModal({ mostrar, cerrar, onLogin }) {
                   </div>
 
                   <div className="col-md-6">
-                    <label className="form-label fw-semibold">
-                      Contraseña
-                    </label>
+                    <label className="form-label fw-semibold">Contraseña</label>
 
                     <input
                       type="password"
                       className="form-control"
                       autoComplete="new-password"
                       minLength={8}
+                      maxLength={128}
                       placeholder="Mínimo 8 caracteres"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -336,7 +335,6 @@ function LoginModal({ mostrar, cerrar, onLogin }) {
                       required
                     />
                   </div>
-
                 </div>
 
                 <button
@@ -345,20 +343,17 @@ function LoginModal({ mostrar, cerrar, onLogin }) {
                   className="btn w-100 text-white py-3 fw-semibold mt-4"
                   style={{ backgroundColor: COLOR_BOTON }}
                 >
-                  {procesando ? "Creando cuenta..." : "Crear cuenta"}
+                  {procesando ? 'Creando cuenta...' : 'Crear cuenta'}
                 </button>
-
               </form>
-
             )}
 
             {/* Cambiar entre inicio y registro */}
             <div className="text-center mt-4">
-
               <span className="text-muted">
-                {modo === "login"
-                  ? "¿Todavía no tienes cuenta? "
-                  : "¿Ya tienes una cuenta? "}
+                {modo === 'login'
+                  ? '¿Todavía no tienes cuenta? '
+                  : '¿Ya tienes una cuenta? '}
               </span>
 
               <a
@@ -369,17 +364,14 @@ function LoginModal({ mostrar, cerrar, onLogin }) {
                   e.preventDefault();
 
                   if (!procesando) {
-                    setModo(modo === "login" ? "registro" : "login");
+                    setModo(modo === 'login' ? 'registro' : 'login');
                   }
                 }}
               >
-                {modo === "login" ? "Regístrate" : "Inicia sesión"}
+                {modo === 'login' ? 'Regístrate' : 'Inicia sesión'}
               </a>
-
             </div>
-
           </div>
-
         </div>
       </div>
     </div>

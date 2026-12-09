@@ -1,15 +1,16 @@
-
-import { useState } from "react";
-import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
-import Home from "./pages/Home";
-import Dashboard from "./pages/admin/Dashboard";
-import ClienteDashboard from "./pages/cliente/ClienteDashboard";
-import EmpleadoDashboard from "./pages/empleado/EmpleadoDashboard";
-import ProtectedRoute from "./components/ProtectedRoute";
+import { useState } from 'react';
+import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import Home from './pages/Home';
+import Dashboard from './pages/admin/Dashboard';
+import ClienteDashboard from './pages/cliente/ClienteDashboard';
+import EmpleadoDashboard from './pages/empleado/EmpleadoDashboard';
+import ProtectedRoute from './components/ProtectedRoute';
+import RecuperarPassword from './pages/RecuperarPassword';
+import RestablecerPassword from './pages/RestablecerPassword';
 
 function leerSesion() {
   try {
-    const sesion = JSON.parse(sessionStorage.getItem("sesionBici") || "null");
+    const sesion = JSON.parse(sessionStorage.getItem('sesionBici') || 'null');
     if (!sesion?.token || !sesion?.rol || sesion?.id == null) return null;
     return sesion;
   } catch {
@@ -22,17 +23,18 @@ function App() {
   const navigate = useNavigate();
 
   const iniciarSesion = (rol, id, token) => {
-    if (!token || !["admin", "cliente", "empleado"].includes(rol) || id == null) return;
+    if (!token || !['admin', 'cliente', 'empleado'].includes(rol) || id == null)
+      return;
 
     const nuevaSesion = { rol, id, token };
 
-    sessionStorage.setItem("sesionBici", JSON.stringify(nuevaSesion));
+    sessionStorage.setItem('sesionBici', JSON.stringify(nuevaSesion));
     setSesion(nuevaSesion);
 
     const rutasPorRol = {
-      admin: "/admin",
-      cliente: "/cliente",
-      empleado: "/empleado"
+      admin: '/admin',
+      cliente: '/cliente',
+      empleado: '/empleado',
     };
 
     navigate(rutasPorRol[rol]);
@@ -40,31 +42,46 @@ function App() {
 
   const cerrarSesion = () => {
     setSesion(null);
-    sessionStorage.removeItem("sesionBici");
-    navigate("/");
+    sessionStorage.removeItem('sesionBici');
+    navigate('/');
   };
 
   return (
     <Routes>
       <Route path="/" element={<Home onLogin={iniciarSesion} />} />
 
-      <Route path="/admin" element={
-        <ProtectedRoute sesion={sesion} rolPermitido="admin">
-          <Dashboard onLogout={cerrarSesion} />
-        </ProtectedRoute>
-      } />
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute sesion={sesion} rolPermitido="admin">
+            <Dashboard onLogout={cerrarSesion} />
+          </ProtectedRoute>
+        }
+      />
 
-      <Route path="/cliente" element={
-        <ProtectedRoute sesion={sesion} rolPermitido="cliente">
-          <ClienteDashboard clienteId={sesion?.id} onLogout={cerrarSesion} />
-        </ProtectedRoute>
-      } />
+      <Route
+        path="/cliente"
+        element={
+          <ProtectedRoute sesion={sesion} rolPermitido="cliente">
+            <ClienteDashboard clienteId={sesion?.id} onLogout={cerrarSesion} />
+          </ProtectedRoute>
+        }
+      />
 
-      <Route path="/empleado" element={
-        <ProtectedRoute sesion={sesion} rolPermitido="empleado">
-          <EmpleadoDashboard empleadoId={sesion?.id} onLogout={cerrarSesion} />
-        </ProtectedRoute>
-      } />
+      <Route
+        path="/empleado"
+        element={
+          <ProtectedRoute sesion={sesion} rolPermitido="empleado">
+            <EmpleadoDashboard
+              empleadoId={sesion?.id}
+              onLogout={cerrarSesion}
+            />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="/recuperar-password" element={<RecuperarPassword />} />
+
+      <Route path="/restablecer-password" element={<RestablecerPassword />} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

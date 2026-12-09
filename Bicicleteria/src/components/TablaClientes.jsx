@@ -1,73 +1,230 @@
-import { useState } from "react"
-import DataTable from "react-data-table-component"
-import { obtenerClientes, nombreCliente } from "../utils/clientesStorage"
-import { obtenerOrdenes } from "../utils/ordenesStorage"
-import { formatearPrecio } from "../utils/productosStorage"
-import { opcionesPaginacion } from "../utils/tablaConfig"
+import { useCallback, useEffect, useState } from 'react';
+import DataTable from 'react-data-table-component';
+import Swal from 'sweetalert2';
+
+import {
+  listarClientes,
+  actualizarCliente,
+  cambiarEstadoCliente,
+} from '../services/clientesService';
+
+import FormularioCliente from './FormularioCliente';
+import { formatearPrecio } from '../utils/formato';
+import { opcionesPaginacion } from '../utils/tablaConfig';
 
 function TablaClientes() {
-    const [clientes] = useState(obtenerClientes)
-    const [ordenes] = useState(obtenerOrdenes)
-    const [busqueda, setBusqueda] = useState("")
+  const [clientes, setClientes] = useState([]);
+  const [busqueda, setBusqueda] = useState('');
+  const [clienteEditar, setClienteEditar] = useState(null);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
 
-    const ordenesDe = (clienteId) => ordenes.filter(orden => orden.clienteId === clienteId)
-    const gastado = (clienteId) => ordenesDe(clienteId)
-        .filter(orden => orden.estado === "Entregada")
-        .reduce((total, orden) => total + Number(orden.precio), 0)
+  const cargarClientes = useCallback(async () => {
+    try {
+      setError('');
+      const datos = await listarClientes(busqueda);
+      setClientes(datos);
+    } catch (err) {
+      setError(err.message || 'No se pudieron cargar los clientes.');
+    } finally {
+      setCargando(false);
+    }
+  }, [busqueda]);
 
-    const columnas = [
-        { name: "Cliente", selector: fila => nombreCliente(clientes, fila.id), sortable: true, grow: 1.3 },
-        { name: "Correo", selector: fila => fila.correo, sortable: true, grow: 1.4 },
-        { name: "Teléfono", selector: fila => fila.perfil?.telefono || "—", sortable: true },
-        { name: "Ciudad", selector: fila => fila.perfil?.ciudad || "—", sortable: true },
-        { name: "Órdenes", selector: fila => ordenesDe(fila.id).length, sortable: true, width: "110px" },
-        {
-            name: "Pagado en taller",
-            selector: fila => gastado(fila.id),
-            format: fila => formatearPrecio(gastado(fila.id)),
-            sortable: true
-        }
-    ]
+  useEffect(() => {
+    cargarClientes();
+  }, [cargarClientes]);
 
-    const texto = busqueda.toLowerCase()
-    const clientesFiltrados = clientes.filter(cliente =>
-        nombreCliente(clientes, cliente.id).toLowerCase().includes(texto) ||
-        cliente.correo.toLowerCase().includes(texto) ||
-        (cliente.perfil?.ciudad || "").toLowerCase().includes(texto)
-    )
+  const guardarCliente = async (datos) => {
+    await actualizarCliente(clienteEditar.id, datos);
 
-    return (
-        <section className="bk-panel">
-            <div className="mb-3">
-                <h2 className="mb-1">Clientes</h2>
-                <p className="text-secondary mb-0">Personas registradas en la tienda en línea</p>
-            </div>
+    setClienteEditar(null);
+    await cargarClientes();
 
-            <div className="d-flex justify-content-end mb-3">
-                <div className="input-group w-100" style={{ maxWidth: "400px" }}>
-                    <span className="input-group-text"><i className="bi bi-search" aria-hidden="true"></i></span>
-                    <input
-                        type="text"
-                        className="form-control"
-                        placeholder="Buscar por nombre, correo o ciudad"
-                        value={busqueda}
-                        onChange={(e) => setBusqueda(e.target.value)}
-                    />
-                </div>
-            </div>
+    Swal.fire({
+      icon: 'success',
+      title: 'Cliente actualizado',
+      timer: 1500,
+      showConfirmButton: false,
+    });
+  };
 
-            <DataTable
-                columns={columnas}
-                data={clientesFiltrados}
-                pagination
-                paginationComponentOptions={opcionesPaginacion}
-                highlightOnHover
-                striped
-                responsive
-                noDataComponent="Aún no hay clientes registrados"
-            />
-        </section>
-    )
+  const cambiarEstado = async (cliente) => {
+    const nuevoEstado = !cliente.activo;
+
+    const confirmacion = await Swal.fire({
+      title: nuevoEstado ? '¿Habilitar cliente?' : '¿Inhabilitar cliente?',
+      text: nuevoEstado
+        ? 'El cliente podrá volver a utilizar su cuenta.'
+        : 'El cliente no podrá iniciar sesión.',
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Continuar',
+      cancelButtonText: 'Cancelar',
+    });
+
+    if (!confirmacion.isConfirmed) return;
+
+    try {
+      await cambiarEstadoCliente(cliente.id, nuevoEstado);
+      await cargarClientes();
+
+      Swal.fire({
+        icon: 'success',
+        title: nuevoEstado ? 'Cliente habilitado' : 'Cliente inhabilitado',
+        timer: 1500,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: 'error',
+        title: 'No se pudo cambiar el estado',
+        text: err.message,
+      });
+    }
+  };
+
+  const columnas = [
+    {
+      name: 'Cliente',
+      selector: (fila) => fila.nombreCompleto,
+      sortable: true,
+      grow: 1.5,
+    },
+    {
+      name: 'Correo',
+      selector: (fila) => fila.correo,
+      sortable: true,
+      grow: 1.5,
+    },
+    {
+      name: 'Teléfono',
+      selector: (fila) => fila.telefono || '—',
+    },
+    {
+      name: 'Dirección',
+      selector: (fila) => fila.direccion || '—',
+      grow: 1.3,
+    },
+    {
+      name: 'Órdenes',
+      selector: (fila) => fila.totalOrdenes,
+      sortable: true,
+      width: '90px',
+    },
+    {
+      name: 'Valor taller',
+      selector: (fila) => fila.totalTaller,
+      format: (fila) => formatearPrecio(fila.totalTaller),
+      sortable: true,
+      right: true,
+    },
+    {
+      name: 'Estado',
+      cell: (fila) => (
+        <span
+          className={`badge ${fila.activo ? 'text-bg-success' : 'text-bg-secondary'}`}
+        >
+          {fila.activo ? 'Activo' : 'Inhabilitado'}
+        </span>
+      ),
+      width: '120px',
+    },
+    {
+      name: 'Acciones',
+      cell: (fila) => (
+        <div className="d-flex gap-1">
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-primary"
+            title="Editar cliente"
+            onClick={() => setClienteEditar(fila)}
+          >
+            <i className="bi bi-pencil"></i>
+          </button>
+
+          <button
+            type="button"
+            className={`btn btn-sm ${fila.activo ? 'btn-outline-danger' : 'btn-outline-success'}`}
+            title={fila.activo ? 'Inhabilitar' : 'Habilitar'}
+            onClick={() => cambiarEstado(fila)}
+          >
+            <i
+              className={`bi ${fila.activo ? 'bi-person-x' : 'bi-person-check'}`}
+            ></i>
+          </button>
+        </div>
+      ),
+      ignoreRowClick: true,
+      width: '110px',
+    },
+  ];
+
+  return (
+    <section className="bk-panel">
+      <div className="mb-3">
+        <h2 className="mb-1">Clientes</h2>
+        <p className="text-secondary mb-0">
+          Consulta y administra las cuentas de los clientes registrados.
+        </p>
+      </div>
+
+      {clienteEditar && (
+        <div className="border rounded p-3 mb-4">
+          <FormularioCliente
+            cliente={clienteEditar}
+            guardar={guardarCliente}
+            cancelar={() => setClienteEditar(null)}
+          />
+        </div>
+      )}
+
+      <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <input
+          type="search"
+          className="form-control"
+          style={{ maxWidth: '400px' }}
+          placeholder="Buscar por nombre, correo, teléfono o dirección"
+          value={busqueda}
+          onChange={(e) => {
+            setCargando(true);
+            setBusqueda(e.target.value);
+          }}
+        />
+
+        <button
+          type="button"
+          className="btn btn-outline-dark"
+          onClick={() => {
+            setCargando(true);
+            cargarClientes();
+          }}
+        >
+          <i className="bi bi-arrow-clockwise me-1"></i>
+          Actualizar
+        </button>
+      </div>
+
+      {error && (
+        <div className="alert alert-danger" role="alert">
+          {error}
+        </div>
+      )}
+
+      <DataTable
+        columns={columnas}
+        data={clientes}
+        pagination
+        paginationComponentOptions={opcionesPaginacion}
+        highlightOnHover
+        striped
+        responsive
+        progressPending={cargando}
+        progressComponent={<p className="py-4">Consultando clientes...</p>}
+        noDataComponent="Aún no hay clientes registrados"
+      />
+    </section>
+  );
 }
 
-export default TablaClientes
+export default TablaClientes;
