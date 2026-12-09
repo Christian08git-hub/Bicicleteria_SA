@@ -1,15 +1,54 @@
 import { apiFetch } from './api';
 
-export const listarInventario = async () =>
-  (await apiFetch('/inventario')).productos;
+export const listarInventario = async (parametros = {}) => {
+  const query = new URLSearchParams();
 
-export const listarCategorias = async () =>
-  (await apiFetch('/inventario/categorias')).categorias;
+  if (parametros.q) query.set('q', parametros.q);
+  if (parametros.categoriaId) query.set('categoriaId', parametros.categoriaId);
+  if (parametros.alertas) query.set('alertas', '1');
 
-// Fija el stock contado.
+  const sufijo = query.toString() ? `?${query.toString()}` : '';
+
+  const respuesta = await apiFetch(`/inventario${sufijo}`);
+  return respuesta.productos;
+};
+
+export const listarCategorias = async () => {
+  const respuesta = await apiFetch('/inventario/categorias');
+  return respuesta.categorias;
+};
+
+export const obtenerProducto = async (id) => {
+  const respuesta = await apiFetch(`/inventario/${id}`);
+  return respuesta.producto;
+};
+
+export const crearProducto = (datos) =>
+  apiFetch('/inventario', {
+    metodo: 'POST',
+    datos,
+  });
+
+export const actualizarProducto = (id, datos) =>
+  apiFetch(`/inventario/${id}`, {
+    metodo: 'PUT',
+    datos,
+  });
+
+export const inhabilitarProducto = (id) =>
+  apiFetch(`/inventario/${id}/inhabilitar`, {
+    metodo: 'PATCH',
+    datos: {},
+  });
+
 export const fijarStock = (id, stock) =>
-  apiFetch(`/inventario/${id}/stock`, { metodo: 'PATCH', datos: { stock } });
+  apiFetch(`/inventario/${id}/stock`, {
+    metodo: 'PATCH',
+    datos: { stock },
+  });
 
-// Suma o resta unidades (ajuste negativo para salidas).
 export const ajustarStockProducto = (id, ajuste) =>
-  apiFetch(`/inventario/${id}/stock`, { metodo: 'PATCH', datos: { ajuste } });
+  apiFetch(`/inventario/${id}/stock`, {
+    metodo: 'PATCH',
+    datos: { ajuste },
+  });
