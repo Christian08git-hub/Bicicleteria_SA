@@ -372,4 +372,6 @@ module.exports = {
   crear,
   listar,
   buscarPorId,
+  listarClientesVenta,
+  obtenerContexto,
 };

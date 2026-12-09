@@ -22,6 +22,7 @@ import {
   claseEstado,
   etiquetaEstado,
 } from '../../utils/estadosTaller';
+import TablaProveedores from '../../components/TablaProveedores';
 
 const secciones = [
   'Resumen',
@@ -29,9 +30,9 @@ const secciones = [
   'Ventas',
   'Órdenes',
   'Clientes',
+  'Proveedores',
   'Empleados',
 ];
-
 const subtitulos = {
   Resumen: 'Resumen general de la operación de la bicicletería',
   Inventario: 'Bicicletas, accesorios y repuestos disponibles',
@@ -39,6 +40,7 @@ const subtitulos = {
   Órdenes: 'Seguimiento de las órdenes del taller',
   Clientes: 'Personas registradas en la bicicletería',
   Empleados: 'Equipo con acceso al panel de trabajo',
+  Proveedores: 'Administración de proveedores y suministros',
 };
 
 function Dashboard({ onLogout }) {
@@ -389,6 +391,9 @@ function Dashboard({ onLogout }) {
 
         {/* EMPLEADOS */}
         {seccion === 'Empleados' && <TablaEmpleados />}
+
+        {/* PROVEEDORES */}
+        {seccion === 'Proveedores' && <TablaProveedores />}
 
         <footer className="bk-footer">Bicicleteria S.A</footer>
       </main>
