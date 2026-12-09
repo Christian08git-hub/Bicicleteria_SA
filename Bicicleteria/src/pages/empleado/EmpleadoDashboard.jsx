@@ -1,117 +1,155 @@
-import { useEffect, useState } from "react"
-import Sidebar from "../../components/Sidebar"
-import ResumenEmpleado from "../../components/ResumenEmpleado"
-import TablaOrdenesTaller from "../../components/TablaOrdenesTaller"
-import TablaInventario from "../../components/TablaInventario"
-import { obtenerPerfilAPI } from "../../services/authService"
-import "../admin/Dashboard.css"
+import { useEffect, useState } from 'react';
 
-const opciones = ["Resumen", "Órdenes de taller", "Inventario"]
+import Sidebar from '../../components/Sidebar';
+import ResumenEmpleado from '../../components/ResumenEmpleado';
+import TablaOrdenesTaller from '../../components/TablaOrdenesTaller';
+import TablaInventario from '../../components/TablaInventario';
+import TablaVentas from '../../components/TablaVentas';
+
+import { obtenerPerfilAPI } from '../../services/authService';
+import '../admin/Dashboard.css';
+
+const opciones = ['Resumen', 'Órdenes de taller', 'Inventario', 'Ventas'];
 
 const subtitulos = {
-    Resumen: "Lo que necesitas atender hoy en el taller",
-    "Órdenes de taller": "Toma órdenes, avanza su estado y registra notas",
-    Inventario: "Consulta el stock y ajusta las unidades"
-}
+  Resumen: 'Lo que necesitas atender hoy en el taller',
+  'Órdenes de taller': 'Toma órdenes, avanza su estado y registra notas',
+  Inventario: 'Consulta el stock y ajusta las unidades',
+  Ventas: 'Registra las ventas realizadas a los clientes',
+};
 
 function EmpleadoDashboard({ empleadoId, onLogout }) {
-    const [seccion, setSeccion] = useState("Resumen")
-    const [empleado, setEmpleado] = useState(null)
-    const [cargando, setCargando] = useState(true)
-    const [error, setError] = useState("")
+  const [seccion, setSeccion] = useState('Resumen');
+  const [empleado, setEmpleado] = useState(null);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
 
-    // Se confirma con el servidor que la cuenta siga activa y sea de un empleado.
-    useEffect(() => {
-        let vigente = true
+  useEffect(() => {
+    let vigente = true;
 
-        async function cargarEmpleado() {
-            try {
-                const usuario = await obtenerPerfilAPI()
+    async function cargarEmpleado() {
+      try {
+        const usuario = await obtenerPerfilAPI();
 
-                if (usuario.rol !== "empleado" || String(usuario.id) !== String(empleadoId)) {
-                    throw new Error("No tienes permiso para acceder a este panel.")
-                }
-
-                if (vigente) setEmpleado(usuario)
-            } catch (errorCarga) {
-                if (vigente) setError(errorCarga.message || "No se pudo cargar la cuenta del empleado.")
-            } finally {
-                if (vigente) setCargando(false)
-            }
+        if (
+          usuario.rol !== 'empleado' ||
+          String(usuario.id) !== String(empleadoId)
+        ) {
+          throw new Error('No tienes permiso para acceder a este panel.');
         }
 
-        cargarEmpleado()
-
-        return () => {
-            vigente = false
+        if (vigente) {
+          setEmpleado(usuario);
         }
-    }, [empleadoId])
-
-    if (cargando) {
-        return (
-            <main className="bk-dashboard bk-main">
-                <section className="bk-panel"><p className="bk-vacio">Consultando información del empleado...</p></section>
-            </main>
-        )
+      } catch (errorCarga) {
+        if (vigente) {
+          setError(
+            errorCarga.message || 'No se pudo cargar la cuenta del empleado.',
+          );
+        }
+      } finally {
+        if (vigente) {
+          setCargando(false);
+        }
+      }
     }
 
-    if (!empleado) {
-        return (
-            <main className="bk-dashboard bk-main">
-                <section className="bk-panel" role="alert">
-                    <h1>No se puede acceder al panel</h1>
-                    <p>{error || "No fue posible consultar la cuenta del empleado."}</p>
-                    <button type="button" className="btn-nuevo" onClick={onLogout}>Cerrar sesión</button>
-                </section>
-            </main>
-        )
-    }
+    cargarEmpleado();
 
-    const nombre = empleado.nombre
-    const iniciales = nombre.split(/\s+/).slice(0, 2).map(parte => parte[0]?.toUpperCase()).join("")
+    return () => {
+      vigente = false;
+    };
+  }, [empleadoId]);
 
+  if (cargando) {
     return (
-        <div className="bk-dashboard">
-            <Sidebar
-                titulo="Panel del empleado"
-                opciones={opciones}
-                seccion={seccion}
-                cambiarSeccion={setSeccion}
-                cerrarSesion={onLogout}
-            />
+      <main className="bk-dashboard bk-main">
+        <section className="bk-panel">
+          <p className="bk-vacio">Consultando información del empleado...</p>
+        </section>
+      </main>
+    );
+  }
 
-            <main className="bk-main">
-                <header className="bk-header">
-                    <div>
-                        <p className="bk-eyebrow">PANEL DEL EMPLEADO</p>
-                        <h1>{seccion === "Resumen" ? `Hola, ${nombre.split(" ")[0]}` : seccion}</h1>
-                        <p className="bk-subtitle">{subtitulos[seccion]}</p>
-                    </div>
-                    <div className="bk-user">
-                        <span className="bk-avatar">{iniciales}</span>
-                        <span>{nombre}<small>Equipo Pedal Andino</small></span>
-                    </div>
-                </header>
+  if (!empleado) {
+    return (
+      <main className="bk-dashboard bk-main">
+        <section className="bk-panel" role="alert">
+          <h1>No se puede acceder al panel</h1>
+          <p>{error || 'No fue posible consultar la cuenta del empleado.'}</p>
 
-                {seccion === "Resumen" && (
-                    <ResumenEmpleado
-                        irAOrdenes={() => setSeccion("Órdenes de taller")}
-                        irAInventario={() => setSeccion("Inventario")}
-                    />
-                )}
+          <button type="button" className="btn-nuevo" onClick={onLogout}>
+            Cerrar sesión
+          </button>
+        </section>
+      </main>
+    );
+  }
 
-                {seccion === "Órdenes de taller" && (
-                    <section className="bk-panel">
-                        <TablaOrdenesTaller rol="empleado" />
-                    </section>
-                )}
+  const nombre = empleado.nombre;
 
-                {seccion === "Inventario" && <TablaInventario />}
+  const iniciales = nombre
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((parte) => parte[0]?.toUpperCase())
+    .join('');
 
-                <footer className="bk-footer">Pedal Andino · Proyecto académico React</footer>
-            </main>
-        </div>
-    )
+  return (
+    <div className="bk-dashboard">
+      <Sidebar
+        titulo="Panel del empleado"
+        opciones={opciones}
+        seccion={seccion}
+        cambiarSeccion={setSeccion}
+        cerrarSesion={onLogout}
+      />
+
+      <main className="bk-main">
+        <header className="bk-header">
+          <div>
+            <p className="bk-eyebrow">PANEL DEL EMPLEADO</p>
+
+            <h1>
+              {seccion === 'Resumen'
+                ? `Hola, ${nombre.split(' ')[0]}`
+                : seccion}
+            </h1>
+
+            <p className="bk-subtitle">{subtitulos[seccion]}</p>
+          </div>
+
+          <div className="bk-user">
+            <span className="bk-avatar">{iniciales}</span>
+            <span>
+              {nombre}
+              <small>Equipo Pedal Andino</small>
+            </span>
+          </div>
+        </header>
+
+        {seccion === 'Resumen' && (
+          <ResumenEmpleado
+            irAOrdenes={() => setSeccion('Órdenes de taller')}
+            irAInventario={() => setSeccion('Inventario')}
+          />
+        )}
+
+        {seccion === 'Órdenes de taller' && (
+          <section className="bk-panel">
+            <TablaOrdenesTaller rol="empleado" />
+          </section>
+        )}
+
+        {seccion === 'Inventario' && <TablaInventario />}
+
+        {seccion === 'Ventas' && <TablaVentas />}
+
+        <footer className="bk-footer">
+          Pedal Andino · Proyecto académico React
+        </footer>
+      </main>
+    </div>
+  );
 }
 
-export default EmpleadoDashboard
+export default EmpleadoDashboard;

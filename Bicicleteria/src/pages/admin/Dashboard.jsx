@@ -35,7 +35,7 @@ const secciones = [
 const subtitulos = {
   Resumen: 'Resumen general de la operación de la bicicletería',
   Inventario: 'Bicicletas, accesorios y repuestos disponibles',
-  Ventas: 'Registro de ventas presenciales y consulta de movimientos',
+  Ventas: 'Consulta las ventas registradas y quién las atendió',
   Órdenes: 'Seguimiento de las órdenes del taller',
   Clientes: 'Personas registradas en la bicicletería',
   Empleados: 'Equipo con acceso al panel de trabajo',
@@ -374,8 +374,8 @@ function Dashboard({ onLogout }) {
         {/* INVENTARIO */}
         {seccion === 'Inventario' && <TablaProductos esAdmin />}
 
-        {/* VENTAS */}
-        {seccion === 'Ventas' && <TablaVentas />}
+        {/* VENTAS: SOLO CONSULTA */}
+        {seccion === 'Ventas' && <TablaVentas soloConsulta />}
 
         {/* ÓRDENES */}
         {seccion === 'Órdenes' && (
@@ -390,9 +390,7 @@ function Dashboard({ onLogout }) {
         {/* EMPLEADOS */}
         {seccion === 'Empleados' && <TablaEmpleados />}
 
-        <footer className="bk-footer">
-          Pedal Andino · Proyecto académico React
-        </footer>
+        <footer className="bk-footer">Bicicleteria S.A</footer>
       </main>
     </div>
   );
