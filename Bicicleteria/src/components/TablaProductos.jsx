@@ -14,6 +14,20 @@ import {
 import { opcionesPaginacion } from '../utils/tablaConfig';
 import { formatearPrecio } from '../utils/formato';
 
+const resolverImagen = (ruta) => {
+  if (!ruta) return '';
+
+  if (ruta.startsWith('/uploads/')) {
+    const base = (
+      import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
+    ).replace(/\/api\/?$/, '');
+
+    return `${base}${ruta}`;
+  }
+
+  return ruta;
+};
+
 function estadoStock(producto) {
   if (producto.agotado || Number(producto.stock) === 0) {
     return { texto: 'No disponible', clase: 'cancelada' };
@@ -37,6 +51,7 @@ function TablaProductos({ esAdmin = false }) {
   const cargar = useCallback(async () => {
     try {
       const datos = await listarInventario();
+
       setProductos(datos);
       setErrorCarga('');
     } catch (error) {
@@ -68,6 +83,8 @@ function TablaProductos({ esAdmin = false }) {
     }
 
     cerrarFormulario();
+
+    setCargando(true);
     await cargar();
 
     await Swal.fire({
@@ -93,6 +110,8 @@ function TablaProductos({ esAdmin = false }) {
 
     try {
       await inhabilitarProducto(producto.id);
+
+      setCargando(true);
       await cargar();
 
       Swal.fire({
@@ -125,6 +144,28 @@ function TablaProductos({ esAdmin = false }) {
       selector: (fila) => fila.id,
       sortable: true,
       width: '70px',
+    },
+    {
+      name: 'Imagen',
+      width: '110px',
+      cell: (fila) =>
+        fila.imagen ? (
+          <img
+            src={resolverImagen(fila.imagen)}
+            alt={fila.nombre}
+            style={{
+              width: '65px',
+              height: '55px',
+              objectFit: 'contain',
+              borderRadius: '6px',
+            }}
+            onError={(e) => {
+              e.currentTarget.style.display = 'none';
+            }}
+          />
+        ) : (
+          <span className="text-secondary small">Sin imagen</span>
+        ),
     },
     {
       name: 'Producto',
@@ -170,9 +211,11 @@ function TablaProductos({ esAdmin = false }) {
       ? [
           {
             name: 'Acciones',
+            minWidth: '110px',
             cell: (fila) => (
               <div className="d-flex gap-2">
                 <button
+                  type="button"
                   className="btn btn-sm btn-outline-primary"
                   onClick={() => abrirFormulario(fila)}
                   title="Editar"
@@ -181,6 +224,7 @@ function TablaProductos({ esAdmin = false }) {
                 </button>
 
                 <button
+                  type="button"
                   className="btn btn-sm btn-outline-danger"
                   onClick={() => desactivarProducto(fila)}
                   title="Inhabilitar"
@@ -205,7 +249,11 @@ function TablaProductos({ esAdmin = false }) {
         </div>
 
         {esAdmin && (
-          <button className="btn-nuevo" onClick={() => abrirFormulario()}>
+          <button
+            type="button"
+            className="btn-nuevo"
+            onClick={() => abrirFormulario()}
+          >
             <i className="bi bi-plus-circle me-2"></i>
             Nuevo producto
           </button>
@@ -229,6 +277,7 @@ function TablaProductos({ esAdmin = false }) {
 
       <div className="d-flex justify-content-end mb-3">
         <input
+          type="text"
           className="form-control"
           style={{ maxWidth: 400 }}
           placeholder="Buscar producto..."
@@ -242,7 +291,9 @@ function TablaProductos({ esAdmin = false }) {
       ) : errorCarga ? (
         <div className="alert alert-danger">
           {errorCarga}
+
           <button
+            type="button"
             className="btn btn-sm btn-outline-dark ms-3"
             onClick={() => {
               setCargando(true);

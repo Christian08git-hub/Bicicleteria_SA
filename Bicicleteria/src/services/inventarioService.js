@@ -52,3 +52,15 @@ export const ajustarStockProducto = (id, ajuste) =>
     metodo: 'PATCH',
     datos: { ajuste },
   });
+
+export const subirImagenProducto = async (archivo) => {
+  const formulario = new FormData();
+  formulario.append('imagen', archivo);
+
+  const respuesta = await apiFetch('/inventario/imagen', {
+    metodo: 'POST',
+    archivo: formulario,
+  });
+
+  return respuesta.imagen;
+};

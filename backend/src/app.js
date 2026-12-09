@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
+const path = require('path');
 
 const pool = require('./config/db');
 
@@ -15,6 +16,8 @@ const clientesRoutes = require('./clientes/clientes.routes');
 const recuperacionRoutes = require('./recuperacion/recuperacion.routes');
 const proveedoresRoutes = require('./proveedores/proveedores.routes');
 const suministrosRoutes = require('./suministros/suministros.routes');
+const catalogoRoutes = require('./catalogo/catalogo.routes');
+const pedidosRoutes = require('./pedidos/pedidos.routes');
 
 const app = express();
 
@@ -25,6 +28,8 @@ app.use(
     origin: process.env.FRONTEND_URL || 'http://localhost:5173',
   }),
 );
+
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 app.use(express.json());
 
@@ -38,6 +43,8 @@ app.use('/api/clientes', clientesRoutes);
 app.use('/api/recuperacion', recuperacionRoutes);
 app.use('/api/proveedores', proveedoresRoutes);
 app.use('/api/suministros', suministrosRoutes);
+app.use('/api/catalogo', catalogoRoutes);
+app.use('/api/pedidos', pedidosRoutes);
 
 app.get('/api', (req, res) => {
   res.status(200).json({
