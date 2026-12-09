@@ -1,44 +1,67 @@
-const pool = require("../config/db");
+const pool = require('../config/db');
 
-// El id que expone la API es el del usuario (cliente.id).
+// La API identifica al empleado mediante id_usuario.
+// Los datos personales pertenecen a usuario y el perfil laboral a empleado.
 const SELECT_EMPLEADO = `
-  SELECT c.id, c.nombre, c.apellido, c.telefono, c.correo, c.direccion, c.activo,
-         e.cargo_id AS cargoId, g.nombre AS cargo,
-         DATE_FORMAT(e.fecha_ingreso, '%Y-%m-%d') AS fechaIngreso,
-         DATE_FORMAT(e.fecha_inhabilitacion, '%Y-%m-%d') AS fechaInhabilitacion
-  FROM cliente c
-  JOIN rol r ON r.id = c.rol_id AND r.nombre = 'empleado'
-  LEFT JOIN empleado e ON e.usuario_id = c.id
-  LEFT JOIN cargo g ON g.id = e.cargo_id`;
+  SELECT
+    u.id_usuario AS id,
+    u.nombre,
+    u.apellido,
+    u.telefono,
+    u.correo,
+    c.direccion,
+    IF(u.activo = 1 AND e.activo = 1, 1, 0) AS activo,
+    e.id_cargo AS cargoId,
+    ca.nombre AS cargo,
+    DATE_FORMAT(e.fecha_ingreso, '%Y-%m-%d') AS fechaIngreso,
+    DATE_FORMAT(e.fecha_inhabilitacion, '%Y-%m-%d') AS fechaInhabilitacion
+  FROM empleado e
+  INNER JOIN usuario u ON u.id_usuario = e.id_usuario
+  INNER JOIN rol r ON r.id_rol = u.id_rol AND r.nombre = 'empleado'
+  LEFT JOIN cliente c ON c.id_usuario = u.id_usuario
+  LEFT JOIN cargo ca ON ca.id_cargo = e.id_cargo
+`;
 
 async function listar(busqueda) {
   let sql = SELECT_EMPLEADO;
   const parametros = [];
 
   if (busqueda) {
-    const patron = `%${busqueda.replace(/[\\%_]/g, "\\$&")}%`;
-    sql += " WHERE CONCAT(c.nombre, ' ', c.apellido) LIKE ? OR c.correo LIKE ?";
+    sql += ` WHERE CONCAT(u.nombre, ' ', u.apellido) LIKE ? OR u.correo LIKE ?`;
+    const patron = `%${busqueda.replace(/[\\%_]/g, '\\$&')}%`;
     parametros.push(patron, patron);
   }
 
-  const [filas] = await pool.execute(`${sql} ORDER BY c.nombre, c.apellido`, parametros);
+  const [filas] = await pool.execute(
+    `${sql} ORDER BY u.nombre, u.apellido`,
+    parametros,
+  );
   return filas;
 }
 
 async function buscarPorId(id) {
-  const [filas] = await pool.execute(`${SELECT_EMPLEADO} WHERE c.id = ?`, [id]);
+  const [filas] = await pool.execute(
+    `${SELECT_EMPLEADO} WHERE u.id_usuario = ?`,
+    [id],
+  );
   return filas[0] || null;
 }
 
 async function listarCargos() {
   const [filas] = await pool.execute(
-    "SELECT id, nombre FROM cargo WHERE activo = 1 ORDER BY nombre"
+    `SELECT id_cargo AS id, nombre
+     FROM cargo
+     WHERE activo = 1
+     ORDER BY nombre`,
   );
   return filas;
 }
 
 async function existeCargoActivo(id) {
-  const [filas] = await pool.execute("SELECT id FROM cargo WHERE id = ? AND activo = 1", [id]);
+  const [filas] = await pool.execute(
+    'SELECT id_cargo FROM cargo WHERE id_cargo = ? AND activo = 1',
+    [id],
+  );
   return filas.length > 0;
 }
 
@@ -57,53 +80,92 @@ async function enTransaccion(operacion) {
   }
 }
 
-function guardarPerfil(conexion, usuarioId, datos) {
-  return conexion.execute(
-    `INSERT INTO empleado (usuario_id, cargo_id, fecha_ingreso) VALUES (?, ?, ?)
-     ON DUPLICATE KEY UPDATE cargo_id = VALUES(cargo_id), fecha_ingreso = VALUES(fecha_ingreso)`,
-    [usuarioId, datos.cargoId, datos.fechaIngreso]
-  );
-}
-
-function crear(datos, passwordHash) {
+async function crear(datos, passwordHash) {
   return enTransaccion(async (conexion) => {
-    const [resultado] = await conexion.execute(
-      `INSERT INTO cliente (nombre, apellido, telefono, correo, direccion, password_hash, rol_id)
-       SELECT ?, ?, ?, ?, ?, ?, id FROM rol WHERE nombre = 'empleado'`,
-      [datos.nombre, datos.apellido, datos.telefono, datos.correo, datos.direccion, passwordHash]
+    const [roles] = await conexion.execute(
+      "SELECT id_rol FROM rol WHERE nombre = 'empleado' LIMIT 1",
     );
-
-    if (resultado.affectedRows !== 1) {
-      throw new Error("No está configurado el rol empleado");
+    if (!roles.length) {
+      const error = new Error('No está configurado el rol empleado');
+      error.status = 500;
+      throw error;
     }
 
-    await guardarPerfil(conexion, resultado.insertId, datos);
-    return resultado.insertId;
+    const [usuario] = await conexion.execute(
+      `INSERT INTO usuario
+        (nombre, apellido, telefono, correo, password_hash, id_rol, activo)
+       VALUES (?, ?, ?, ?, ?, ?, 1)`,
+      [
+        datos.nombre,
+        datos.apellido,
+        datos.telefono,
+        datos.correo,
+        passwordHash,
+        roles[0].id_rol,
+      ],
+    );
+
+    await conexion.execute(
+      `INSERT INTO empleado
+        (id_usuario, id_cargo, fecha_ingreso, activo, fecha_inhabilitacion)
+       VALUES (?, ?, ?, 1, NULL)`,
+      [usuario.insertId, datos.cargoId, datos.fechaIngreso],
+    );
+
+    return usuario.insertId;
   });
 }
 
-function actualizar(id, datos, passwordHash) {
+async function actualizar(id, datos, passwordHash) {
   return enTransaccion(async (conexion) => {
-    await conexion.execute(
-      `UPDATE cliente
-       SET nombre = ?, apellido = ?, telefono = ?, correo = ?, direccion = ?,
-           password_hash = COALESCE(?, password_hash)
-       WHERE id = ?`,
-      [datos.nombre, datos.apellido, datos.telefono, datos.correo, datos.direccion, passwordHash, id]
+    const [resultado] = await conexion.execute(
+      `UPDATE usuario u
+       INNER JOIN empleado e ON e.id_usuario = u.id_usuario
+       SET u.nombre = ?,
+           u.apellido = ?,
+           u.telefono = ?,
+           u.correo = ?,
+           u.password_hash = COALESCE(?, u.password_hash),
+           e.id_cargo = ?,
+           e.fecha_ingreso = ?
+       WHERE u.id_usuario = ?`,
+      [
+        datos.nombre,
+        datos.apellido,
+        datos.telefono,
+        datos.correo,
+        passwordHash,
+        datos.cargoId,
+        datos.fechaIngreso,
+        id,
+      ],
     );
-    await guardarPerfil(conexion, id, datos);
+
+    if (!resultado.affectedRows) {
+      const error = new Error('Empleado no encontrado');
+      error.status = 404;
+      throw error;
+    }
   });
 }
 
-function cambiarEstado(id, activo) {
+async function cambiarEstado(id, activo) {
   return enTransaccion(async (conexion) => {
-    await conexion.execute("UPDATE cliente SET activo = ? WHERE id = ?", [activo ? 1 : 0, id]);
-    await conexion.execute(
-      `INSERT INTO empleado (usuario_id, fecha_inhabilitacion)
-       VALUES (?, IF(?, NULL, CURDATE()))
-       ON DUPLICATE KEY UPDATE fecha_inhabilitacion = VALUES(fecha_inhabilitacion)`,
-      [id, activo ? 1 : 0]
+    const [resultado] = await conexion.execute(
+      `UPDATE usuario u
+       INNER JOIN empleado e ON e.id_usuario = u.id_usuario
+       SET u.activo = ?,
+           e.activo = ?,
+           e.fecha_inhabilitacion = IF(?, NULL, CURDATE())
+       WHERE u.id_usuario = ?`,
+      [activo ? 1 : 0, activo ? 1 : 0, activo ? 1 : 0, id],
     );
+
+    if (!resultado.affectedRows) {
+      const error = new Error('Empleado no encontrado');
+      error.status = 404;
+      throw error;
+    }
   });
 }
 
@@ -114,5 +176,5 @@ module.exports = {
   existeCargoActivo,
   crear,
   actualizar,
-  cambiarEstado
+  cambiarEstado,
 };

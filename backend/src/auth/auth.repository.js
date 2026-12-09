@@ -3,76 +3,90 @@ const pool = require('../config/db');
 async function buscarPorCorreo(correo) {
   const [filas] = await pool.execute(
     `SELECT
-       c.id,
-       c.nombre,
-       c.apellido,
-       c.correo,
-       c.telefono,
+       u.id_usuario AS id,
+       u.nombre,
+       u.apellido,
+       u.correo,
+       u.telefono,
        c.direccion,
-       c.password_hash,
-       c.activo,
+       u.password_hash,
+       u.activo,
        r.nombre AS rol
-     FROM cliente c
-     INNER JOIN rol r ON r.id = c.rol_id
-     WHERE c.correo = ?`,
+     FROM usuario u
+     INNER JOIN rol r ON r.id_rol = u.id_rol
+     LEFT JOIN cliente c ON c.id_usuario = u.id_usuario
+     WHERE u.correo = ?`,
     [correo],
   );
-
   return filas[0] || null;
 }
 
 async function buscarPorId(id) {
   const [filas] = await pool.execute(
     `SELECT
-       c.id,
-       c.nombre,
-       c.apellido,
-       c.correo,
-       c.telefono,
+       u.id_usuario AS id,
+       u.nombre,
+       u.apellido,
+       u.correo,
+       u.telefono,
        c.direccion,
-       c.activo,
+       u.activo,
        r.nombre AS rol
-     FROM cliente c
-     INNER JOIN rol r ON r.id = c.rol_id
-     WHERE c.id = ?`,
+     FROM usuario u
+     INNER JOIN rol r ON r.id_rol = u.id_rol
+     LEFT JOIN cliente c ON c.id_usuario = u.id_usuario
+     WHERE u.id_usuario = ?`,
     [id],
   );
-
   return filas[0] || null;
 }
 
 async function obtenerRolCliente() {
-  const [filas] = await pool.execute('SELECT id FROM rol WHERE nombre = ?', [
-    'cliente',
-  ]);
-
+  const [filas] = await pool.execute(
+    'SELECT id_rol AS id FROM rol WHERE nombre = ?',
+    ['cliente'],
+  );
   return filas[0] || null;
 }
 
 async function crearUsuario(datos) {
-  const [resultado] = await pool.execute(
-    `INSERT INTO cliente (
-       nombre,
-       apellido,
-       telefono,
-       correo,
-       direccion,
-       password_hash,
-       rol_id
-     )
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [
-      datos.nombre,
-      datos.apellido,
-      datos.telefono,
-      datos.correo,
-      datos.direccion,
-      datos.passwordHash,
-      datos.rolId,
-    ],
-  );
+  return enTransaccion(async (conexion) => {
+    const [resultado] = await conexion.execute(
+      `INSERT INTO usuario
+        (nombre, apellido, telefono, correo, password_hash, id_rol, activo)
+       VALUES (?, ?, ?, ?, ?, ?, 1)`,
+      [
+        datos.nombre,
+        datos.apellido,
+        datos.telefono,
+        datos.correo,
+        datos.passwordHash,
+        datos.rolId,
+      ],
+    );
 
-  return resultado.insertId;
+    await conexion.execute(
+      'INSERT INTO cliente (id_usuario, direccion) VALUES (?, ?)',
+      [resultado.insertId, datos.direccion || null],
+    );
+
+    return resultado.insertId;
+  });
+}
+
+async function enTransaccion(operacion) {
+  const conexion = await pool.getConnection();
+  try {
+    await conexion.beginTransaction();
+    const resultado = await operacion(conexion);
+    await conexion.commit();
+    return resultado;
+  } catch (error) {
+    await conexion.rollback();
+    throw error;
+  } finally {
+    conexion.release();
+  }
 }
 
 module.exports = {

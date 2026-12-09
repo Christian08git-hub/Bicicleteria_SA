@@ -1,4 +1,4 @@
-import { apiFetch } from '../../../Bicicleteria/src/services/api';
+import { apiFetch } from './api';
 
 // Iniciar sesión
 export function iniciarSesionAPI(correo, password) {

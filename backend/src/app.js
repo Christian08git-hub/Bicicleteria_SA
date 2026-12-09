@@ -7,6 +7,9 @@ const pool = require('./config/db');
 // cambio
 const authRoutes = require('./auth/auth.routes');
 const empleadosRoutes = require('./empleados/empleados.routes');
+const ordenesRoutes = require('./ordenes/ordenes.routes');
+const inventarioRoutes = require('./inventario/inventario.routes');
+const panelEmpleadoRoutes = require('./panel-empleado/panelEmpleado.routes');
 
 const app = express();
 
@@ -22,6 +25,9 @@ app.use(express.json());
 
 app.use('/api/auth', authRoutes);
 app.use('/api/empleados', empleadosRoutes);
+app.use('/api/ordenes', ordenesRoutes);
+app.use('/api/inventario', inventarioRoutes);
+app.use('/api/panel-empleado', panelEmpleadoRoutes);
 
 app.get('/api', (req, res) => {
   res.status(200).json({
@@ -44,6 +50,17 @@ app.get('/api/test-db', async (req, res) => {
       mensaje: 'No se pudo conectar con MYSQL',
     });
   }
+});
+
+// Respaldo para errores no controlados (JSON mal formado, etc.).
+app.use((error, req, res, next) => {
+  console.error('Error API:', error.message);
+  res.status(error.status || 500).json({
+    mensaje:
+      error.status && error.status < 500
+        ? error.message
+        : 'Error interno del servidor',
+  });
 });
 
 module.exports = app;

@@ -1,2 +1,87 @@
-empleados, orden taller e inventarios recuperar contraseña
 
+USE bicicleteria_sa;
+
+-- 1. Roles del sistema
+CREATE TABLE IF NOT EXISTS rol (
+    id_rol INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    nombre VARCHAR(30) NOT NULL,
+    descripcion VARCHAR(150) DEFAULT NULL,
+    PRIMARY KEY (id_rol),
+    UNIQUE KEY uq_rol_nombre (nombre)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 2. Cargos de los empleados
+CREATE TABLE IF NOT EXISTS cargo (
+    id_cargo INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    nombre VARCHAR(60) NOT NULL,
+    descripcion VARCHAR(150) DEFAULT NULL,
+    valor_hora DECIMAL(12,2) NOT NULL,
+    activo TINYINT(1) NOT NULL DEFAULT 1,
+    PRIMARY KEY (id_cargo),
+    UNIQUE KEY uq_cargo_nombre (nombre),
+    CHECK (valor_hora >= 0),
+    CHECK (activo IN (0,1))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 3. Usuarios: administrador, empleado y cliente
+CREATE TABLE IF NOT EXISTS usuario (
+    id_usuario INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    nombre VARCHAR(100) NOT NULL,
+    correo VARCHAR(150) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    telefono VARCHAR(25) DEFAULT NULL,
+    direccion VARCHAR(180) DEFAULT NULL,
+    activo TINYINT(1) NOT NULL DEFAULT 1,
+    id_rol INT UNSIGNED NOT NULL,
+    creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id_usuario),
+    UNIQUE KEY uq_usuario_correo (correo),
+    KEY fk_usuario_rol (id_rol),
+    FOREIGN KEY (id_rol) REFERENCES rol(id_rol)
+        ON UPDATE CASCADE,
+    CHECK (activo IN (0,1))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 4. Información laboral de los empleados
+CREATE TABLE IF NOT EXISTS empleado (
+    id_empleado INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_usuario INT UNSIGNED NOT NULL,
+    id_cargo INT UNSIGNED NOT NULL,
+    fecha_ingreso DATE NOT NULL,
+    activo TINYINT(1) NOT NULL DEFAULT 1,
+    PRIMARY KEY (id_empleado),
+    UNIQUE KEY uq_empleado_usuario (id_usuario),
+    KEY fk_empleado_cargo (id_cargo),
+    FOREIGN KEY (id_usuario) REFERENCES usuario(id_usuario)
+        ON UPDATE CASCADE,
+    FOREIGN KEY (id_cargo) REFERENCES cargo(id_cargo)
+        ON UPDATE CASCADE,
+    CHECK (activo IN (0,1))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 5. Información adicional de los clientes
+CREATE TABLE IF NOT EXISTS cliente (
+    id_cliente INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_usuario INT UNSIGNED NOT NULL,
+    direccion VARCHAR(180) DEFAULT NULL,
+    creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id_cliente),
+    UNIQUE KEY uq_cliente_usuario (id_usuario),
+    FOREIGN KEY (id_usuario) REFERENCES usuario(id_usuario)
+        ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+
+INSERT INTO rol (id_rol, nombre, descripcion) VALUES
+(1, 'administrador', 'Acceso administrativo al sistema'),
+(2, 'empleado', 'Acceso operativo para empleados'),
+(3, 'cliente', 'Acceso de clientes al sistema');
+
+INSERT INTO cargo
+(id_cargo, nombre, descripcion, valor_hora, activo)
+VALUES
+(1, 'Mecanico', 'Mantenimiento y reparacion de bicicletas', 0.00, 1),
+(2, 'Auxiliar', 'Apoyo en labores de la bicicleteria', 0.00, 1);

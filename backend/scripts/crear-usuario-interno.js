@@ -44,7 +44,7 @@ async function main() {
   const nombreRol = rol === "admin" ? "administrador" : "empleado";
 
   const [roles] = await pool.execute(
-    "SELECT id FROM rol WHERE nombre = ?",
+    "SELECT id_rol AS id FROM rol WHERE nombre = ?",
     [nombreRol]
   );
 
@@ -56,20 +56,33 @@ async function main() {
     type: argon2.argon2id
   });
 
-  await pool.execute(
-    `INSERT INTO cliente
-    (nombre, apellido, telefono, correo, direccion, password_hash, rol_id)
-    VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  const [resultado] = await pool.execute(
+    `INSERT INTO usuario
+    (nombre, correo, password_hash, telefono, direccion, id_rol)
+    VALUES (?, ?, ?, ?, ?, ?)`,
     [
-      nombre.trim(),
-      apellido.trim(),
-      telefono.trim(),
+      `${nombre.trim()} ${apellido.trim()}`,
       correo.trim().toLowerCase(),
-      direccion.trim(),
       hash,
+      telefono.trim(),
+      direccion.trim(),
       roles[0].id
     ]
   );
+
+  // Un empleado necesita además su ficha (cargo y fecha de ingreso).
+  if (rol === "empleado") {
+    const [cargos] = await pool.execute(
+      "SELECT id_cargo FROM cargo WHERE activo = 1 ORDER BY id_cargo LIMIT 1"
+    );
+    if (!cargos.length) {
+      throw new Error("No hay cargos activos; crea uno antes de registrar empleados");
+    }
+    await pool.execute(
+      "INSERT INTO empleado (id_usuario, id_cargo, fecha_ingreso) VALUES (?, ?, CURDATE())",
+      [resultado.insertId, cargos[0].id_cargo]
+    );
+  }
 
   console.log(`Cuenta ${nombreRol} creada correctamente`);
 }
