@@ -1,4 +1,6 @@
+
 import Swal from 'sweetalert2';
+import './Sidebar.css';
 
 const iconos = {
   Resumen: 'bi-grid-1x2',
@@ -43,6 +45,7 @@ function Sidebar({
         <span className="bk-brand-icon">
           <i className="bi bi-bicycle"></i>
         </span>
+
         <div>
           <strong>Pedal Andino</strong>
           <small>{titulo}</small>
@@ -54,21 +57,30 @@ function Sidebar({
           <button
             key={item}
             type="button"
-            className={`bk-menu-item ${seccion === item ? 'active' : ''}`}
+            className={`bk-menu-item ${
+              seccion === item ? 'active' : ''
+            }`}
             onClick={() => cambiarSeccion(item)}
           >
             <span aria-hidden="true">
               <i className={`bi ${iconos[item] || 'bi-chevron-right'}`}></i>
             </span>
+
             {item}
           </button>
         ))}
       </nav>
 
-      <button className="bk-logout" type="button" onClick={confirmarSalida}>
-        <i className="bi bi-box-arrow-left me-2"></i>
-        Cerrar sesión
-      </button>
+      <div className="bk-sidebar-footer">
+        <button
+          className="bk-logout"
+          type="button"
+          onClick={confirmarSalida}
+        >
+          <i className="bi bi-box-arrow-left"></i>
+          <span>Cerrar sesión</span>
+        </button>
+      </div>
     </aside>
   );
 }

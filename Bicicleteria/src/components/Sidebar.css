@@ -1,0 +1,151 @@
+/* Estructura principal del menú */
+.bk-sidebar {
+  width: 260px;
+  min-width: 260px;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: #1b2430;
+  color: #ffffff;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* Marca y encabezado */
+.bk-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 20px;
+  flex-shrink: 0;
+  background-color: #1b2430;
+}
+
+.bk-brand-icon {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background-color: #344456;
+  color: #ffffff;
+  font-size: 22px;
+}
+
+.bk-brand strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.bk-brand small {
+  display: block;
+  margin-top: 3px;
+  color: #aeb9c7;
+  font-size: 12px;
+}
+
+/* Opciones del menú */
+.bk-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-height: 0;
+  padding: 10px 12px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background-color: #1b2430;
+}
+
+/* Barra de desplazamiento */
+.bk-menu::-webkit-scrollbar {
+  width: 5px;
+}
+
+.bk-menu::-webkit-scrollbar-thumb {
+  background-color: #526174;
+  border-radius: 10px;
+}
+
+.bk-menu-item {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 13px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.bk-menu-item span {
+  width: 20px;
+  display: flex;
+  justify-content: center;
+  font-size: 17px;
+}
+
+.bk-menu-item:hover {
+  background-color: #344456;
+  color: #ffffff;
+}
+
+.bk-menu-item.active {
+  background-color: #344456;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* Pie del menú: siempre abajo */
+.bk-sidebar-footer {
+  flex-shrink: 0;
+  padding: 12px;
+  background-color: #1b2430;
+  border-top: 1px solid #344456;
+}
+
+.bk-logout {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 10px 13px;
+  border: none;
+  border-radius: 8px;
+  background-color: #344456;
+  color: #ffffff;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.bk-logout i {
+  font-size: 17px;
+}
+
+.bk-logout:hover {
+  background-color: #47596e;
+}
+
+/* Pantallas pequeñas */
+@media (max-width: 768px) {
+  .bk-sidebar {
+    width: 100%;
+    min-width: 0;
+    height: 100vh;
+    height: 100dvh;
+  }
+}

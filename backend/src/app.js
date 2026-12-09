@@ -14,6 +14,7 @@ const ventasRoutes = require('./ventas/ventas.routes');
 const clientesRoutes = require('./clientes/clientes.routes');
 const recuperacionRoutes = require('./recuperacion/recuperacion.routes');
 const proveedoresRoutes = require('./proveedores/proveedores.routes');
+const suministrosRoutes = require('./suministros/suministros.routes');
 
 const app = express();
 
@@ -36,6 +37,7 @@ app.use('/api/ventas', ventasRoutes);
 app.use('/api/clientes', clientesRoutes);
 app.use('/api/recuperacion', recuperacionRoutes);
 app.use('/api/proveedores', proveedoresRoutes);
+app.use('/api/suministros', suministrosRoutes);
 
 app.get('/api', (req, res) => {
   res.status(200).json({
