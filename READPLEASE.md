@@ -9,7 +9,7 @@ El sistema permite gestionar:
 - Usuarios y roles.
 - Clientes y empleados.
 - Productos y categorías.
-- Inventario.
+- Inventario..
 - Proveedores y suministros.
 - Ventas.
 - Pedidos de productos.
